@@ -1,0 +1,72 @@
+services:
+
+  mod1-ed-db:
+    image: postgres:16
+    container_name: mod1_ed_db
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: citizen_mod1
+    ports:
+      - "5436:5432"
+    networks:
+      - mod1-ed-net
+
+  mod1-ed-opensearch:
+    image: opensearchproject/opensearch:2.14.0
+    container_name: mod1_ed_opensearch
+    environment:
+      discovery.type: single-node
+      DISABLE_SECURITY_PLUGIN: true
+    ulimits:
+      memlock:
+        soft: -1
+        hard: -1
+    ports:
+      - "19200:9200"
+    networks:
+      - mod1-ed-net
+
+  mod1-ed-mongodb:
+    image: mongo:6
+    container_name: mod1_ed_mongodb
+    ports:
+      - "27027:27017"
+    networks:
+      - mod1-ed-net
+
+  mod1-ed-graylog:
+    image: graylog/graylog:5.1
+    container_name: mod1_ed_graylog
+    environment:
+      GRAYLOG_PASSWORD_SECRET: some-long-secret-value
+      GRAYLOG_ROOT_PASSWORD_SHA2: 8c6976e5b5410415bde908bd4dee15dfb167a9c873fc4bb8a81f6f2ab448a918
+      GRAYLOG_HTTP_EXTERNAL_URI: http://localhost:19000/
+    depends_on:
+      - mod1-ed-mongodb
+      - mod1-ed-opensearch
+    ports:
+      - "19000:9000"
+      - "12201:12201/udp"
+    networks:
+      - mod1-ed-net
+
+  mod1-ed-citizen-app:
+    build: .
+    image: mod1-ed-citizen-app
+    container_name: mod1_ed_citizen_app
+    depends_on:
+      - mod1-ed-db
+      - mod1-ed-graylog
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://mod1-ed-db:5432/citizen_mod1
+      SPRING_DATASOURCE_USERNAME: postgres
+      SPRING_DATASOURCE_PASSWORD: postgres
+    ports:
+      - "18080:8080"
+    networks:
+      - mod1-ed-net
+
+networks:
+  mod1-ed-net:
+    driver: bridge
