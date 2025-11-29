@@ -1,0 +1,3 @@
+com\mod1\citizen\model\Citizen$CitizenBuilder.class
+com\mod1\citizen\model\Citizen.class
+com\mod1\citizen\repository\CitizenRepository.class
